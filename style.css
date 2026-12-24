@@ -1,0 +1,68 @@
+:root{color-scheme:dark;--mint:#99f3cb;--bg:#0c1017;--panel:#131a24;--line:#283242;--muted:#a5b4c7;font:16px/1.55 system-ui,sans-serif;color:#ebf2fb;background:var(--bg)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p,pre{margin:0}
+.wrap{width:min(1220px,93%);margin:auto}
+header{border-bottom:1px solid var(--line);background:#101620}
+.bar,.brand,form{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .bar{min-height:76px;padding:14px 0}
+.brand{font-size:23px;font-weight:750;letter-spacing:-1px;gap:10px}
+.sub{padding-left:16px;border-left:1px solid var(--line)}
+.grow{flex:1}
+span,a,button,p,label{font-size:14px}
+p,span{color:var(--muted)}
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline}
+small{font-size:12px;letter-spacing:2px;color:var(--mint);font-weight:700}
+h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.3px;line-height:1.25;margin:5px 0;overflow-wrap:anywhere}
+.title{margin:34px 0 22px}
+button,input{border:1px solid #364457;border-radius:8px;background:#1c2634;padding:10px 16px;color:inherit;font-weight:600;cursor:pointer;line-height:1.4}
+button:hover{border-color:var(--mint)}
+.primary{background:var(--mint);border-color:transparent;color:#0c2721}
+.primary:hover{background:#c0ffe0}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+section,dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0;overflow:hidden}
+#auth,#lobby,dialog{width:min(100%,590px);margin:8vh auto;padding:clamp(18px,4vw,36px)}
+#auth p,dialog p{margin:14px 0}
+dialog{margin:auto}
+dialog::backdrop{background:#000b}
+input{display:block;width:100%;background:var(--bg);font:16px monospace;margin-top:6px;cursor:text}
+form{align-items:end;margin-top:24px}
+label{flex:1;min-width:165px}
+#roomList button{margin:10px 10px 0 0}
+#presets{gap:8px;margin-bottom:20px}
+#presets button{border-radius:24px;font-size:14px;background:transparent}
+#presets [aria-pressed=true]{color:var(--mint);border-color:#4c8677;background:#17362e}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:20px}
+.panel{padding:15px 20px;min-height:61px;border-bottom:1px solid var(--line)}
+.panel strong span{color:inherit;font:15px monospace}
+i{color:#ffce73;font:bold 14px monospace;margin-right:6px}
+.source{display:flex;background:#0d131d;overflow:hidden;height:clamp(300px,38vh,540px)}
+#nums,#code,.pair code,#remote{font:15px/1.8 ui-monospace,Consolas,monospace;tab-size:4}
+#nums,#code{padding:22px 14px;margin:0;border:0}
+#nums{color:#71869f;text-align:right;overflow:hidden;min-width:48px;user-select:none;border-right:1px solid #202b39}
+#code{flex:1;resize:none;min-width:0;background:none;color:#cfdef9;caret-color:var(--mint)}
+#code:focus{outline:1px solid #478879;outline-offset:-1px}
+.foot{border:0;border-top:1px solid var(--line)}
+#status,#mode{color:var(--mint)}
+#jobs{max-height:calc(clamp(300px,38vh,540px) + 74px);overflow:auto}
+article,#jobs>p,#conflict{padding:20px;border-bottom:1px solid var(--line)}
+article b,#feedback b{font-size:14px;color:var(--mint)}
+article b.warn{color:#ffc780}
+article pre,#feedback pre{white-space:pre-wrap;font:15px/1.65 system-ui;overflow-wrap:anywhere;color:#d1deec;margin-top:8px}
+article:first-child{background:#182231}
+#comparison{margin:20px 0}
+#hint,#feedback>div{padding:14px 20px}
+#feedback,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#changes{overflow:auto;max-height:50vh;background:#0e151c}
+.pair{min-width:650px}
+.pair code{display:flex;gap:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 10px}
+.pair code+code{border-left:1px solid var(--line)}
+.pair span{color:#a6b8cb;min-width:5ch;text-align:right;user-select:none}
+.minus{background:#482732;color:#ffbfbd}
+.plus{background:#153b35;color:#98f1ca}
+#scope{margin-bottom:40px}
+#error{padding:14px;background:#461e32;margin:16px 0;color:#ffd8da;border-radius:8px}
+#remote{overflow:auto;padding:14px 0}
+@media(max-width:800px){.grid{grid-template-columns:1fr}#feedback{display:block}.sub{display:none}.panel,.bar{gap:8px}.panel{padding:12px}.title{margin-top:20px}#nums,#code{padding:15px 8px;font-size:14px}#nums{min-width:34px}button{padding:10px 12px}.brand{font-size:20px}#jobs{max-height:360px}}
