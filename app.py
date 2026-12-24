@@ -1,3 +1,4 @@
+from difflib import SequenceMatcher
 import ast, json, os, sqlite3, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -53,6 +54,32 @@ def worker():
         with db() as c:
             c.execute("UPDATE jobs SET state=?,result=? WHERE id=?", (state,result,ident))
 
+def comparison(c):
+    # A repeated review of the same version should not hide the previous one.
+    snapshots = c.execute("""
+        SELECT rev, src, result FROM jobs WHERE id IN (
+            SELECT MAX(id) FROM jobs WHERE state='done'
+            GROUP BY rev ORDER BY rev DESC LIMIT 2
+        ) ORDER BY rev
+    """).fetchall()
+    if len(snapshots) < 2:
+        return {"versions": []}
+    versions = [dict(rev=v, result=result) for v, _, result in snapshots]
+    before, after = [src.split("\n") for _, src, _ in snapshots]
+    # Keep line matching bounded on long, repetitive documents.
+    if max(len(before), len(after)) > 1500:
+        return dict(versions=versions, rows=None)
+    rows = []
+    for op, i, end_i, j, end_j in SequenceMatcher(None, before, after).get_opcodes():
+        for offset in range(max(end_i-i, end_j-j)):
+            left, right = i+offset, j+offset
+            rows.append([op, left+1 if left < end_i else None,
+                         before[left] if left < end_i else "",
+                         right+1 if right < end_j else None,
+                         after[right] if right < end_j else ""])
+    return dict(versions=versions, rows=rows)
+
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self, body, status=200):
         html = isinstance(body, bytes)
@@ -65,6 +92,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             return self.reply((root/"index.html").read_bytes())
+        if self.path == "/compare":
+            with db() as c:
+                return self.reply(comparison(c))
         if self.path != "/state":
             return self.reply({},404)
         with db() as c:

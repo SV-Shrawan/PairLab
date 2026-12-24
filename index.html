@@ -1,6 +1,21 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>PairLab</title>
 <style>
 body{background:#10171e;color:#e7eff4;font:16px system-ui;margin:6vh auto;width:min(1120px,92%)}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}b,h3{color:#79e4be}main{display:grid;grid-template-columns: 3fr 2fr;gap:18px}section,article{background:#19232e;padding:20px;border-radius:14px}textarea{box-sizing:border-box;width:100%;background:#0e151c;color:#bfdaff;border:1px solid #344554;border-radius:10px;margin:16px 0;padding:18px;font:16px/1.7 monospace;height:52vh}button{background:#79e4be;color:#092319;border:0;border-radius:8px;font-weight:bold;padding:12px;cursor:pointer}button:disabled{opacity:.45}p,small{color:#adc0d1}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui}article{margin-bottom:12px}h1{letter-spacing:-1px}@media(max-width:750px){main{display:block}}
+
+#comparison{margin-top:18px}
+#comparison h2{margin:0;font-size:20px}
+#compareButton{background:#243945;color:#9af1d6}
+#feedback,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#feedback{gap:16px;margin-top:18px}
+#feedback pre{margin:8px 0 16px}
+#changes{overflow:auto;max-height:50vh;background:#0e151c;border-radius:8px}
+.pair{min-width:600px}
+.pair code{display:flex;gap:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 10px;line-height:1.6}
+.pair code+code{border-left:1px solid #344554}
+.pair span{color:#96aab9;min-width:5ch;text-align:right;user-select:none}
+.minus{background:#45282f;color:#ffb9b4}
+.plus{background:#153b35;color:#98f1ca}
+@media(max-width:750px){#feedback{display:block}#comparison nav{flex-wrap:wrap}}
 </style>
 <header><h1>Pair<b>Lab</b></h1><small id="mode"></small></header>
 <main><section><nav><strong>collect.py</strong><small id="statusText">Connecting</small></nav>
@@ -8,7 +23,61 @@ body{background:#10171e;color:#e7eff4;font:16px system-ui;margin:6vh auto;width:
 <nav><small>Shared local workspace</small><button disabled id="run">Queue review →</button></nav>
 <p id="notice"></p><button id="reloadDoc" hidden>Load latest and discard my draft</button></section>
 <aside><h3>Review history</h3><div id="historyBox"></div></aside></main>
+<section id="comparison">
+<nav><h2>Review comparison</h2><button id="compareButton">Compare latest reviews</button></nav>
+<p id="hint" role="status">Review two different versions to compare their code and feedback.</p>
+<div id="feedback"></div><div id="changes" tabindex="0" aria-label="Code changes"></div>
+</section>
 <script>
+function element(tag, text){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ return node;
+}
+compareButton.onclick=async()=>{
+ compareButton.disabled=true;
+ feedback.replaceChildren();
+ changes.replaceChildren();
+ try{
+  const response=await fetch('/compare');
+  if(!response.ok)throw Error();
+  const {versions,rows}=await response.json();
+  if(!versions.length){
+   hint.textContent='Finish reviews on two different versions first. Edit the code, wait for sync and queue another review.';
+   return;
+  }
+  for(const [index,version] of versions.entries()){
+   const panel=document.createElement('div');
+   panel.append(element('b',(index?'After':'Before')+' · v'+version.rev),element('pre',version.result));
+   feedback.append(panel);
+  }
+  if(!rows){
+   hint.textContent='Code comparison is limited to 1,500 lines per version.';
+   return;
+  }
+  const fragment=document.createDocumentFragment();
+  let added=0, removed=0;
+  for(const [op,left,a,right,b] of rows){
+   const line=document.createElement('div');
+   line.className='pair';
+   for(const [number,source,side] of [[left,a,'minus'],[right,b,'plus']]){
+    const cell=document.createElement('code');
+    let sign=' ';
+    if(op!=='equal' && number!==null){
+     cell.className=side;
+     if(side==='plus'){added++;sign='+'}else{removed++;sign='−'}
+    }
+    cell.append(element('span',number===null?'':number+' '+sign),document.createTextNode(source));
+    line.append(cell);
+   }
+   fragment.append(line);
+  }
+  hint.textContent=added||removed?added+' lines added · '+removed+' removed':'No code changes between these versions.';
+  changes.append(fragment);
+ }catch{hint.textContent='Could not load reviews. Check the local server and try again.'}
+ finally{compareButton.disabled=false}
+};
+
 let rev=0, dirty=false, blocked=false, busy=false, due=0;
 code.oninput=()=>{dirty=true;due=Date.now()+350;run.disabled=true;statusText.textContent='Unsaved'};
 reloadDoc.onclick=()=>{blocked=dirty=false;rev=0;code.disabled=true;reloadDoc.hidden=true;notice.textContent=''};
@@ -27,6 +96,9 @@ async function tick(review=false){
  if(!dirty&&!blocked&&s.rev>rev){rev=s.rev;code.value=s.src;code.disabled=false}
  mode.textContent=s.model?'Python + '+s.model:'Python checks · AI off';
  statusText.textContent=blocked?'Conflict':dirty?'Unsaved':'Synced · v'+rev;
+ const historyKey=JSON.stringify(s.jobs);
+ if(historyKey===tick.lastHistory)return;
+ tick.lastHistory=historyKey;
  historyBox.replaceChildren();
  if(!s.jobs.length)historyBox.textContent='Queue a review to check the sample function.';
  for(const [v,state,result] of s.jobs){
