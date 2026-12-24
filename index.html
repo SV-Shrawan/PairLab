@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>PairLab</title>
+<style>
+body{background:#10171e;color:#e7eff4;font:16px system-ui;margin:6vh auto;width:min(1120px,92%)}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}b,h3{color:#79e4be}main{display:grid;grid-template-columns: 3fr 2fr;gap:18px}section,article{background:#19232e;padding:20px;border-radius:14px}textarea{box-sizing:border-box;width:100%;background:#0e151c;color:#bfdaff;border:1px solid #344554;border-radius:10px;margin:16px 0;padding:18px;font:16px/1.7 monospace;height:52vh}button{background:#79e4be;color:#092319;border:0;border-radius:8px;font-weight:bold;padding:12px;cursor:pointer}button:disabled{opacity:.45}p,small{color:#adc0d1}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui}article{margin-bottom:12px}h1{letter-spacing:-1px}@media(max-width:750px){main{display:block}}
+</style>
+<header><h1>Pair<b>Lab</b></h1><small id="mode"></small></header>
+<main><section><nav><strong>collect.py</strong><small id="statusText">Connecting</small></nav>
+<textarea disabled spellcheck=false aria-label="Python editor" id="code"></textarea>
+<nav><small>Shared local workspace</small><button disabled id="run">Queue review →</button></nav>
+<p id="notice"></p><button id="reloadDoc" hidden>Load latest and discard my draft</button></section>
+<aside><h3>Review history</h3><div id="historyBox"></div></aside></main>
+<script>
+let rev=0, dirty=false, blocked=false, busy=false, due=0;
+code.oninput=()=>{dirty=true;due=Date.now()+350;run.disabled=true;statusText.textContent='Unsaved'};
+reloadDoc.onclick=()=>{blocked=dirty=false;rev=0;code.disabled=true;reloadDoc.hidden=true;notice.textContent=''};
+async function tick(review=false){
+ if(busy)return;
+ busy=true;run.disabled=true;
+ try{
+ if(!blocked && (review || dirty && Date.now()>due)){
+ const src=code.value;
+ const r=await fetch(review?'/review':'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({src,rev})});
+ if(r.status===409){blocked=true;reloadDoc.hidden=false;notice.textContent='Another tab saved first. Copy your draft before loading the latest version.'}
+ else if(!r.ok)throw Error('Request failed '+r.status);
+ else if(!review){rev=(await r.json()).rev;dirty=code.value!==src}
+ }
+ const s=await (await fetch('/state')).json();
+ if(!dirty&&!blocked&&s.rev>rev){rev=s.rev;code.value=s.src;code.disabled=false}
+ mode.textContent=s.model?'Python + '+s.model:'Python checks · AI off';
+ statusText.textContent=blocked?'Conflict':dirty?'Unsaved':'Synced · v'+rev;
+ historyBox.replaceChildren();
+ if(!s.jobs.length)historyBox.textContent='Queue a review to check the sample function.';
+ for(const [v,state,result] of s.jobs){
+ let a=document.createElement('article'),h=document.createElement('b'),p=document.createElement('pre');
+ h.textContent='v'+v+' · '+state;p.textContent=result;a.append(h,p);historyBox.append(a)}
+ }catch(e){statusText.textContent=e.message}
+ finally{busy=false;run.disabled=!rev||dirty||blocked}
+}
+run.onclick=()=>tick(true);tick();setInterval(()=>tick(),500)
+</script>
