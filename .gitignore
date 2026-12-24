@@ -1,0 +1,3 @@
+lab.sqlite*
+__pycache__/
+.env
